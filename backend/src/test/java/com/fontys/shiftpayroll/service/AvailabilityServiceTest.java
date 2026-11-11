@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.UUID;
@@ -101,5 +102,39 @@ class AvailabilityServiceTest {
     private void givenEmployeeExists(UUID employeeId) {
         when(employeeRepo.findById(employeeId)).thenReturn(
                 Optional.of(new Employee(employeeId, "Sarah Okonkwo", new BigDecimal("18.50"))));
+    }
+    @Test
+    void getAvailabilityForEmployee_returnsEmployeeAvailability() {
+        // Arrange
+        UUID employeeId = UUID.randomUUID();
+
+        Availability monday = new Availability(
+                employeeId,
+                DayOfWeek.MONDAY,
+                LocalTime.of(9, 0),
+                LocalTime.of(17, 0)
+        );
+
+        Availability tuesday = new Availability(
+                employeeId,
+                DayOfWeek.TUESDAY,
+                LocalTime.of(10, 0),
+                LocalTime.of(16, 0)
+        );
+
+        when(availabilityRepo.findByEmployeeId(employeeId))
+                .thenReturn(List.of(monday, tuesday));
+
+        // Act
+        List<Availability> result =
+                availabilityService.getAvailabilityForEmployee(employeeId);
+
+        // Assert
+        assertEquals(2, result.size());
+        assertEquals(DayOfWeek.MONDAY, result.get(0).getDay());
+        assertEquals(DayOfWeek.TUESDAY, result.get(1).getDay());
+
+        verify(availabilityRepo, times(1))
+                .findByEmployeeId(employeeId);
     }
 }
