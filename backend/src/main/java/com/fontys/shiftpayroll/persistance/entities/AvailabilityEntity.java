@@ -2,12 +2,20 @@ package com.fontys.shiftpayroll.persistance.entities;
 
 import jakarta.persistence.*;
 
-import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "availability")
+@Table(
+        name = "availability",
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = "uk_availability_employee_date",
+                        columnNames = {"employee_id", "availability_date"}
+                )
+        }
+)
 public class AvailabilityEntity {
 
     @Id
@@ -18,11 +26,8 @@ public class AvailabilityEntity {
     @JoinColumn(name = "employee_id", nullable = false)
     private EmployeeEntity employee;
 
-    // Column is named day_of_week because "day" is a reserved word in some
-    // database
-    @Enumerated(EnumType.STRING)
-    @Column(name = "day_of_week", nullable = false)
-    private DayOfWeek day;
+    @Column(name = "availability_date", nullable = false)
+    private LocalDate date;
 
     @Column(nullable = false)
     private LocalTime startTime;
@@ -34,9 +39,9 @@ public class AvailabilityEntity {
         // required by JPA
     }
 
-    public AvailabilityEntity(EmployeeEntity employee, DayOfWeek day, LocalTime startTime, LocalTime endTime) {
+    public AvailabilityEntity(EmployeeEntity employee, LocalDate date, LocalTime startTime, LocalTime endTime) {
         this.employee = employee;
-        this.day = day;
+        this.date = date;
         this.startTime = startTime;
         this.endTime = endTime;
     }
@@ -49,8 +54,8 @@ public class AvailabilityEntity {
         return employee;
     }
 
-    public DayOfWeek getDay() {
-        return day;
+    public LocalDate getDate() {
+        return date;
     }
 
     public LocalTime getStartTime() {

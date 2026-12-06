@@ -1,16 +1,15 @@
 package com.fontys.shiftpayroll.dto;
 
-
 import com.fontys.shiftpayroll.domain.Availability;
 
-import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.UUID;
 
-public record AvailabilityResponse (
+public record AvailabilityResponse(
         UUID id,
         UUID employeeId,
-        DayOfWeek day,
+        LocalDate date,
         LocalTime startTime,
         LocalTime endTime
 ) {
@@ -18,7 +17,7 @@ public record AvailabilityResponse (
         return new AvailabilityResponse(
                 availability.getId(),
                 availability.getEmployeeId(),
-                availability.getDay(),
+                availability.getDate(),
                 availability.getStartTime(),
                 availability.getEndTime()
         );
