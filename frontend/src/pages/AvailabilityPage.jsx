@@ -1,90 +1,135 @@
-import { useEffect, useState } from "react";
-import { getEmployees } from "../api/employeeApi";
-import { getAvailability, saveAvailability } from "../api/availabilityApi";
-import { messageFrom } from "../api/http";
+import { useState } from "react";
+
+import { useEmployees } from "../hooks/useEmployees";
+import { useWeek } from "../hooks/useWeek";
+import { useAvailability } from "../hooks/useAvailability";
+
+import PageHeader from "../components/PageHeader";
 import EmployeeSelect from "../components/EmployeeSelect";
+import WeekNavigation from "../components/WeekNavigation";
 import AvailabilityForm from "../components/AvailabilityForm";
 import AvailabilityList from "../components/AvailabilityList";
 import StatusMessage from "../components/StatusMessage";
 
+import { toDateString } from "../utils/dateUtils";
+
 function AvailabilityPage() {
-
-    const [employees, setEmployees] = useState([]);
     const [selectedEmployeeId, setSelectedEmployeeId] = useState("");
-    const [availabilities, setAvailabilities] = useState([]);
-    const [loading, setLoading] = useState(false);
-    const [saving, setSaving] = useState(false);
-    const [message, setMessage] = useState(null);
 
-    useEffect(() => {
-        getEmployees()
-            .then(setEmployees)
-            .catch((error) => setMessage({ type: "error", text: messageFrom(error) }));
-    }, []);
+    const {
+        employees,
+        loading: employeesLoading,
+        error: employeesError
+    } = useEmployees();
 
-    useEffect(() => {
-        if (selectedEmployeeId === "") {
-            setAvailabilities([]);
-            return;
-        }
+    const {
+        weekStart,
+        previousWeek,
+        nextWeek,
+        resetWeek
+    } = useWeek();
 
-        let ignore = false;
-        setLoading(true);
-        getAvailability(selectedEmployeeId)
-            .then((data) => {
-                if (!ignore) setAvailabilities(data);
-            })
-            .catch((error) => {
-                if (!ignore) setMessage({ type: "error", text: messageFrom(error) });
-            })
-            .finally(() => {
-                if (!ignore) setLoading(false);
-            });
+    const {
+        availabilities,
+        loading,
+        saving,
+        error,
+        message,
+        save,
+        clearMessage
+    } = useAvailability(selectedEmployeeId);
 
-        return () => {
-            ignore = true;
-        };
-    }, [selectedEmployeeId]);
-
-    const handleEmployeeChange = (employeeId) => {
+    // Coordinate employee selection and clear previous feedback.
+    const handleEmployeeChange = employeeId => {
         setSelectedEmployeeId(employeeId);
-        setMessage(null);
-    };
-
-    const handleSave = (availability) => {
-        setSaving(true);
-        setMessage(null);
-        saveAvailability(selectedEmployeeId, availability)
-            .then((saved) => {
-                setAvailabilities((current) => [...current, saved]);
-                setMessage({ type: "success", text: "Availability saved." });
-            })
-            .catch((error) => setMessage({ type: "error", text: messageFrom(error) }))
-            .finally(() => setSaving(false));
+        clearMessage();
     };
 
     return (
         <section>
-            <h1>My availability</h1>
-            <div className="columns">
-                <div>
-                    <EmployeeSelect
-                        employees={employees}
-                        selectedId={selectedEmployeeId}
-                        onChange={handleEmployeeChange}
-                    />
-                    <AvailabilityForm
-                        onSave={handleSave}
-                        saving={saving}
-                        disabled={selectedEmployeeId === ""}
-                    />
-                    <StatusMessage message={message} />
-                </div>
-                <AvailabilityList
-                    availabilities={availabilities}
-                    loading={loading}
-                    employeeSelected={selectedEmployeeId !== ""}
+            <PageHeader
+                title="My availability"
+                description="Manage the dates and times you are available to work."
+            />
+
+            <div className="panel employee-panel">
+                <EmployeeSelect
+                    employees={employees}
+                    selectedId={selectedEmployeeId}
+                    onChange={handleEmployeeChange}
+                    disabled={employeesLoading || saving}
                 />
+
+                {employeesLoading && (
+                    <p role="status">Loading employees...</p>
+                )}
+
+                {employeesError && (
+                    <StatusMessage
+                        message={{
+                            type: "error",
+                            text: employeesError
+                        }}
+                    />
+                )}
+            </div>
+
+            <div className="columns">
+                <section className="panel">
+                    <h2>Weekly availability</h2>
+
+                    <WeekNavigation
+                        weekStart={weekStart}
+                        onPrevious={() => {
+                            previousWeek();
+                            clearMessage();
+                        }}
+                        onNext={() => {
+                            nextWeek();
+                            clearMessage();
+                        }}
+                        onReset={() => {
+                            resetWeek();
+                            clearMessage();
+                        }}
+                        disabled={saving}
+                    />
+
+                    {error ? (
+                        <StatusMessage
+                            message={{
+                                type: "error",
+                                text: error
+                            }}
+                        />
+                    ) : (
+                        <AvailabilityList
+                            availabilities={availabilities}
+                            loading={loading}
+                            employeeSelected={Boolean(selectedEmployeeId)}
+                            weekStart={weekStart}
+                        />
+                    )}
+                </section>
+
+                <section className="panel">
+                    <h2>Add availability</h2>
+
+                    {/* Reset form inputs when the employee or week changes. */}
+                    <AvailabilityForm
+                        key={`${selectedEmployeeId}-${toDateString(weekStart)}`}
+                        weekStart={weekStart}
+                        onSave={save}
+                        saving={saving}
+                        disabled={
+                            !selectedEmployeeId ||
+                            loading ||
+                            Boolean(error)
+                        }
+                    />
+
+                    <StatusMessage message={message} />
+                </section>
             </div>
         </section>
     );
