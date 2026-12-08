@@ -1,9 +1,11 @@
-import { api } from "./http";
+import { httpClient } from "./httpClient";
 
 export const getAvailability = (employeeId) =>
-    api.get(`/employees/${employeeId}/availability`).then((response) => response.data);
+    httpClient
+        .get(`/employees/${employeeId}/availability`)
+        .then((response) => response.data);
 
 export const saveAvailability = (employeeId, availability) =>
-    api
+    httpClient
         .post(`/employees/${employeeId}/availability`, availability)
         .then((response) => response.data);

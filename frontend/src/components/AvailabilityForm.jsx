@@ -1,32 +1,56 @@
 import { useState } from "react";
-import { DAYS } from "../format";
+import { addDays, toDateString } from "../utils/dateUtils";
 
-function AvailabilityForm({ onSave, saving, disabled }) {
-    const [day, setDay] = useState("MONDAY");
+function AvailabilityForm({
+                              onSave,
+                              saving,
+                              disabled,
+                              weekStart
+                          }) {
+    const [date, setDate] = useState(toDateString(weekStart));
     const [startTime, setStartTime] = useState("");
     const [endTime, setEndTime] = useState("");
 
-    const timeRangeInvalid =
-        startTime !== "" && endTime !== "" && endTime <= startTime;
-    const canSave =
-        !disabled && !saving && startTime !== "" && endTime !== "" && !timeRangeInvalid;
+    const firstDate = toDateString(weekStart);
+    const lastDate = toDateString(addDays(weekStart, 6));
 
-    const handleSubmit = (event) => {
+    // Validate the selected date and time range before submission.
+    const dateValid = date >= firstDate && date <= lastDate;
+
+    const timeRangeInvalid =
+        startTime !== "" &&
+        endTime !== "" &&
+        endTime <= startTime;
+
+    const canSave =
+        !disabled &&
+        !saving &&
+        dateValid &&
+        startTime !== "" &&
+        endTime !== "" &&
+        !timeRangeInvalid;
+
+    const handleSubmit = event => {
         event.preventDefault();
-        onSave({ day, startTime, endTime });
+
+        if (!canSave) return;
+
+        onSave({ date, startTime, endTime });
     };
 
     return (
         <form onSubmit={handleSubmit}>
             <label>
-                Day of week
-                <select value={day} onChange={(event) => setDay(event.target.value)}>
-                    {DAYS.map((d) => (
-                        <option key={d.value} value={d.value}>
-                            {d.label}
-                        </option>
-                    ))}
-                </select>
+                Date
+                <input
+                    type="date"
+                    value={date}
+                    min={firstDate}
+                    max={lastDate}
+                    onChange={event => setDate(event.target.value)}
+                    disabled={disabled || saving}
+                    required
+                />
             </label>
 
             <label>
@@ -34,7 +58,9 @@ function AvailabilityForm({ onSave, saving, disabled }) {
                 <input
                     type="time"
                     value={startTime}
-                    onChange={(event) => setStartTime(event.target.value)}
+                    onChange={event => setStartTime(event.target.value)}
+                    disabled={disabled || saving}
+                    required
                 />
             </label>
 
@@ -43,15 +69,23 @@ function AvailabilityForm({ onSave, saving, disabled }) {
                 <input
                     type="time"
                     value={endTime}
-                    onChange={(event) => setEndTime(event.target.value)}
+                    onChange={event => setEndTime(event.target.value)}
+                    disabled={disabled || saving}
+                    required
                 />
             </label>
 
             {timeRangeInvalid && (
-                <p className="field-error">⚠ End time must be after start time.</p>
+                <p className="field-error" role="alert">
+                    End time must be after start time.
+                </p>
             )}
 
-            <button type="submit" disabled={!canSave}>
+            <button
+                type="submit"
+                className="full-width"
+                disabled={!canSave}
+            >
                 {saving ? "Saving..." : "Save availability"}
             </button>
         </form>

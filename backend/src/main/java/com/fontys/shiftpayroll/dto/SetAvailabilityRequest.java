@@ -1,17 +1,17 @@
 package com.fontys.shiftpayroll.dto;
 
-import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalTime;
 
-public record SetAvailabilityRequest (
-    DayOfWeek day,
-    LocalTime startTime,
-    LocalTime endTime
+public record SetAvailabilityRequest(
+        LocalDate date,
+        LocalTime startTime,
+        LocalTime endTime
 ) {
-
     public SetAvailabilityRequest {
-        if (day == null || startTime == null || endTime == null) {
-            throw new IllegalArgumentException("day, startTime and endTime are required");
+        if (date == null || startTime == null || endTime == null) {
+            throw new IllegalArgumentException(
+                    "date, startTime and endTime are required");
         }
     }
 }

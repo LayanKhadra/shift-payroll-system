@@ -8,7 +8,6 @@ function StatusMessage({ message }) {
             className={`message ${message.type}`}
             role={isError ? "alert" : "status"}
         >
-            {isError ? "⚠ " : "✓ "}
             {message.text}
         </p>
     );

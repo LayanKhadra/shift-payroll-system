@@ -31,7 +31,7 @@ public class AvailabilityController {
             @PathVariable UUID employeeId,
             @RequestBody SetAvailabilityRequest request) {
         Availability availability  = new Availability(
-                employeeId, request.day(), request.startTime(), request.endTime());
+                employeeId, request.date(), request.startTime(), request.endTime());
         Availability saved = iAvailabilityService.setAvailability(availability);
         return ResponseEntity.status(HttpStatus.CREATED).body(AvailabilityResponse.from(saved));
     }
